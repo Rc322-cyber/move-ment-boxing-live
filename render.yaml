@@ -1,0 +1,5 @@
+services:
+  - type: web
+    name: move-ment-boxing
+    env: static
+    staticPublishPath: .

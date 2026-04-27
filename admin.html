@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOVE-MENT Coach Beheer</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --panel: #ffffff;
+            --panel-soft: #f8fafc;
+            --text: #18212f;
+            --muted: #5b6574;
+            --accent: #111827;
+            --green: #15803d;
+            --red: #b91c1c;
+            --red-soft: #fee2e2;
+            --blue: #1d4ed8;
+            --blue-soft: #dbeafe;
+            --border: #dbe3ec;
+            --shadow: 0 12px 34px rgba(15, 23, 42, 0.08);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(255, 255, 255, 0.9), transparent 32%),
+                linear-gradient(180deg, #e9eef5 0%, #f6f8fb 100%);
+            padding: 18px;
+        }
+
+        .app-shell {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, #101827 0%, #22324a 100%);
+            color: white;
+            border-radius: 28px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            margin-bottom: 18px;
+        }
+
+        .hero h1 {
+            margin: 0;
+            font-size: clamp(28px, 5vw, 40px);
+        }
+
+        .hero p {
+            margin: 10px 0 0;
+            color: rgba(255, 255, 255, 0.82);
+        }
+
+        .error-box {
+            display: none;
+            background: var(--red-soft);
+            color: var(--red);
+            border: 1px solid #fecaca;
+            border-radius: 18px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            font-weight: 600;
+        }
+
+        .members-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .member-card {
+            background: var(--panel);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .member-name {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .member-meta {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding: 7px 11px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .badge-blue {
+            background: var(--blue-soft);
+            color: var(--blue);
+        }
+
+        .badge-green {
+            background: #dcfce7;
+            color: var(--green);
+        }
+
+        .badge-red {
+            background: var(--red-soft);
+            color: var(--red);
+        }
+
+        .manage-block {
+            border-top: 1px solid var(--border);
+            padding-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .manage-block h2 {
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        input[type="number"] {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 14px;
+            font-size: 15px;
+            width: 160px;
+            background: white;
+            color: var(--text);
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+        }
+
+        .checkbox-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+        }
+
+        button {
+            border: none;
+            border-radius: 14px;
+            padding: 12px 15px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            background: var(--accent);
+            color: white;
+        }
+
+        .members-footer {
+            margin-top: 14px;
+            color: var(--muted);
+            font-weight: 700;
+        }
+
+        @media (max-width: 900px) {
+            .members-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 560px) {
+            body {
+                padding: 12px;
+            }
+
+            .hero,
+            .member-card {
+                border-radius: 20px;
+            }
+
+            .form-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            input[type="number"],
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <section class="hero">
+        <h1>MOVE-MENT Coach Beheer</h1>
+        <p>Beheer credits en betaalstatus van alle leden.</p>
+    </section>
+
+    <div id="errorBox" class="error-box"></div>
+    <section id="members" class="members-grid"></section>
+    <div id="membersLoadedText" class="members-footer">Leden geladen: 0</div>
+</div>
+
+<script>
+    const SUPABASE_URL = "https://wyqjnmycktrfhpxwtada.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_F9kJv7OIGJedwARiqYdZkg_9Qwb7aJo";
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let members = [];
+    let realtimeSubscribed = false;
+
+    function showError(message) {
+        const errorBox = document.getElementById("errorBox");
+        errorBox.textContent = message;
+        errorBox.style.display = "block";
+    }
+
+    function hideError() {
+        const errorBox = document.getElementById("errorBox");
+        errorBox.textContent = "";
+        errorBox.style.display = "none";
+    }
+
+    function formatSupabaseError(error) {
+        if (!error) {
+            return "Onbekende fout";
+        }
+
+        if (typeof error === "string") {
+            return error;
+        }
+
+        return JSON.stringify(error);
+    }
+
+    function normalizeMember(member) {
+        return {
+            ...member,
+            credits: Number(member.credits) || 0,
+            paid: Boolean(member.paid)
+        };
+    }
+
+    async function loadMembers() {
+        const { data, error } = await supabaseClient
+            .from("members")
+            .select("*")
+            .order("name", { ascending: true });
+
+        if (error) {
+            console.error("admin loadMembers fout:", error);
+            showError("Fout bij laden van leden uit Supabase: " + formatSupabaseError(error));
+            return false;
+        }
+
+        members = (data || []).map(normalizeMember);
+        document.getElementById("membersLoadedText").textContent = "Leden geladen: " + members.length;
+        return true;
+    }
+
+    async function saveMember(memberId) {
+        hideError();
+
+        const creditsInput = document.getElementById(`creditsInput_${memberId}`);
+        const paidCheckbox = document.getElementById(`paidCheckbox_${memberId}`);
+
+        if (!creditsInput || !paidCheckbox) {
+            showError("Beheerinput niet gevonden.");
+            return;
+        }
+
+        const credits = parseInt(creditsInput.value, 10);
+        if (Number.isNaN(credits) || credits < 0) {
+            showError("Voer een geldig aantal credits in. 0 is toegestaan.");
+            return;
+        }
+
+        const { error } = await supabaseClient
+            .from("members")
+            .update({
+                credits: credits,
+                paid: paidCheckbox.checked
+            })
+            .eq("id", memberId);
+
+        if (error) {
+            console.error("admin saveMember fout:", error);
+            showError("Fout bij opslaan van lidgegevens: " + formatSupabaseError(error));
+            return;
+        }
+
+        await refreshData();
+    }
+
+    function paymentText(member) {
+        return member.paid ? "Betaald" : "Niet betaald";
+    }
+
+    function paymentClass(member) {
+        return member.paid ? "badge-green" : "badge-red";
+    }
+
+    function renderMembers() {
+        const container = document.getElementById("members");
+        container.innerHTML = "";
+
+        members.forEach(member => {
+            const card = document.createElement("article");
+            card.className = "member-card";
+
+            card.innerHTML = `
+                <h2 class="member-name">${member.name}</h2>
+
+                <div class="member-meta">
+                    <span class="badge badge-blue">Huidige credits: ${member.credits}</span>
+                    <span class="badge ${paymentClass(member)}">${paymentText(member)}</span>
+                </div>
+
+                <div class="manage-block">
+                    <h2>Coach beheer</h2>
+
+                    <div class="form-row">
+                        <input
+                            type="number"
+                            id="creditsInput_${member.id}"
+                            placeholder="Credits instellen"
+                            min="0"
+                            value="${member.credits}">
+                    </div>
+
+                    <div class="form-row">
+                        <label class="checkbox-row" for="paidCheckbox_${member.id}">
+                            <input
+                                type="checkbox"
+                                id="paidCheckbox_${member.id}"
+                                ${member.paid ? "checked" : ""}>
+                            <span>Betaald</span>
+                        </label>
+                    </div>
+
+                    <div class="form-row">
+                        <button onclick="saveMember(${member.id})">Opslaan</button>
+                    </div>
+                </div>
+            `;
+
+            container.appendChild(card);
+        });
+    }
+
+    async function refreshData() {
+        const loaded = await loadMembers();
+        renderMembers();
+
+        if (!loaded) {
+            return;
+        }
+
+        renderMembers();
+    }
+
+    function subscribeToRealtime() {
+        if (realtimeSubscribed) {
+            return;
+        }
+
+        realtimeSubscribed = true;
+
+        supabaseClient
+            .channel("boxing-app-live")
+            .on("postgres_changes", { event: "*", schema: "public", table: "members" }, () => refreshData())
+            .on("postgres_changes", { event: "*", schema: "public", table: "attendance" }, () => refreshData())
+            .subscribe();
+    }
+
+    async function startApp() {
+        hideError();
+        subscribeToRealtime();
+        await refreshData();
+    }
+
+    startApp();
+</script>
+</body>
+</html>

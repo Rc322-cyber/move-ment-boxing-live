@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MOVE-MENT Boxing App</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --panel: #ffffff;
+            --panel-soft: #f8fafc;
+            --text: #18212f;
+            --muted: #5b6574;
+            --accent: #111827;
+            --accent-soft: #e5e7eb;
+            --green: #15803d;
+            --green-soft: #dcfce7;
+            --red: #b91c1c;
+            --red-soft: #fee2e2;
+            --amber: #a16207;
+            --amber-soft: #fef3c7;
+            --blue: #1d4ed8;
+            --blue-soft: #dbeafe;
+            --border: #dbe3ec;
+            --shadow: 0 12px 34px rgba(15, 23, 42, 0.08);
+            --radius: 22px;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(255, 255, 255, 0.9), transparent 32%),
+                linear-gradient(180deg, #e9eef5 0%, #f6f8fb 100%);
+            padding: 18px;
+        }
+
+        .app-shell {
+            max-width: 1150px;
+            margin: 0 auto;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, #101827 0%, #22324a 100%);
+            color: white;
+            border-radius: 28px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            margin-bottom: 18px;
+        }
+
+        .hero h1 {
+            margin: 0;
+            font-size: clamp(28px, 5vw, 40px);
+            line-height: 1.05;
+        }
+
+        .hero p {
+            margin: 10px 0 0;
+            color: rgba(255, 255, 255, 0.82);
+            font-size: 15px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .panel h2 {
+            margin: 0 0 14px;
+            font-size: 20px;
+        }
+
+        .date-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        label {
+            font-weight: 700;
+        }
+
+        input[type="date"],
+        input[type="number"] {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 14px;
+            font-size: 15px;
+            background: white;
+            color: var(--text);
+        }
+
+        input[type="number"] {
+            width: 120px;
+        }
+
+        button {
+            border: none;
+            border-radius: 14px;
+            padding: 12px 15px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-dark { background: var(--accent); color: white; }
+        .btn-green { background: var(--green); color: white; }
+        .btn-red { background: var(--red); color: white; }
+        .btn-gray { background: var(--accent-soft); color: var(--accent); }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .stat-card {
+            background: var(--panel-soft);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 14px;
+        }
+
+        .stat-card strong {
+            display: block;
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .stat-card span {
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .present-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            gap: 10px;
+        }
+
+        .present-list li {
+            background: var(--panel-soft);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 14px;
+            font-weight: 700;
+        }
+
+        .members-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .members-footer {
+            margin-top: 14px;
+            color: var(--muted);
+            font-weight: 700;
+        }
+
+        .member-card {
+            background: var(--panel);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .member-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .member-name {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .member-note {
+            margin: 6px 0 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .badge-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding: 7px 11px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .badge-blue { background: var(--blue-soft); color: var(--blue); }
+        .badge-green { background: var(--green-soft); color: var(--green); }
+        .badge-red { background: var(--red-soft); color: var(--red); }
+        .badge-yellow { background: var(--amber-soft); color: var(--amber); }
+
+        .action-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .empty {
+            color: var(--muted);
+            font-style: italic;
+        }
+
+        .error-box {
+            background: var(--red-soft);
+            color: var(--red);
+            border: 1px solid #fecaca;
+            padding: 14px 16px;
+            border-radius: 18px;
+            margin-bottom: 18px;
+            display: none;
+            font-weight: 600;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard,
+            .members-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 560px) {
+            body {
+                padding: 12px;
+            }
+
+            .hero,
+            .panel,
+            .member-card {
+                border-radius: 20px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .date-row,
+            .action-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            input[type="number"],
+            input[type="date"],
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <section class="hero">
+        <h1>MOVE-MENT Boxing App</h1>
+        <p>Coach Raf volgt aanwezigheden, credits en betaalstatus live via gedeelde Supabase-data.</p>
+    </section>
+
+    <div id="errorBox" class="error-box"></div>
+
+    <section class="dashboard">
+        <div class="panel">
+            <h2>Training overzicht</h2>
+            <div class="date-row">
+                <label for="lessonDate">Kies een datum</label>
+                <input type="date" id="lessonDate">
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <strong>Gekozen datum</strong>
+                    <span id="chosenDateText">-</span>
+                </div>
+                <div class="stat-card">
+                    <strong>Aanwezig</strong>
+                    <span id="presentCount">0</span>
+                </div>
+                <div class="stat-card">
+                    <strong>Afwezig</strong>
+                    <span id="absentCount">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Aanwezig op gekozen datum</h2>
+            <ul id="presentList" class="present-list"></ul>
+        </div>
+    </section>
+
+    <section class="members-grid" id="members"></section>
+    <div id="membersLoadedText" class="members-footer">Leden geladen: 0</div>
+</div>
+
+<script>
+    const SUPABASE_URL = "https://wyqjnmycktrfhpxwtada.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_F9kJv7OIGJedwARiqYdZkg_9Qwb7aJo";
+
+    const DEFAULT_MEMBERS = [
+        { name: "Daisy" },
+        { name: "Silvie" },
+        { name: "Alex" },
+        { name: "Bianca" }
+    ];
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let selectedDate = getToday();
+    let members = [];
+    let attendanceMap = {};
+    let realtimeSubscribed = false;
+
+    function getToday() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, "0");
+        const day = String(now.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+    }
+
+    function formatDate(dateString) {
+        if (!dateString) {
+            return "-";
+        }
+
+        const [year, month, day] = dateString.split("-");
+        return `${day}/${month}/${year}`;
+    }
+
+    function showError(message) {
+        const errorBox = document.getElementById("errorBox");
+        errorBox.textContent = message;
+        errorBox.style.display = "block";
+    }
+
+    function hideError() {
+        const errorBox = document.getElementById("errorBox");
+        errorBox.textContent = "";
+        errorBox.style.display = "none";
+    }
+
+    function normalizeMember(member) {
+        return {
+            ...member,
+            credits: Number(member.credits) || 0,
+            paid: Boolean(member.paid)
+        };
+    }
+
+    function formatSupabaseError(error) {
+        if (!error) {
+            return "Onbekende fout";
+        }
+
+        if (typeof error === "string") {
+            return error;
+        }
+
+        return JSON.stringify(error);
+    }
+
+    async function ensureDefaultMembers() {
+        console.log("ensureDefaultMembers: controleren van standaardleden");
+
+        const { data, error } = await supabaseClient
+            .from("members")
+            .select("id,name");
+
+        if (error) {
+            console.error("ensureDefaultMembers fout:", error);
+            showError("Fout bij controleren van de ledenlijst: " + formatSupabaseError(error));
+            return false;
+        }
+
+        const existingNames = new Set((data || []).map(member => member.name.toLowerCase()));
+        const missingMembers = DEFAULT_MEMBERS.filter(member => !existingNames.has(member.name.toLowerCase()));
+
+        if (missingMembers.length === 0) {
+            return true;
+        }
+
+        const rowsToInsert = missingMembers.map(member => ({
+            name: member.name,
+            credits: 0,
+            paid: false
+        }));
+
+        const { error: insertError } = await supabaseClient
+            .from("members")
+            .insert(rowsToInsert);
+
+        if (insertError) {
+            console.error("ensureDefaultMembers insert fout:", insertError);
+            showError("Fout bij aanvullen van standaardleden: " + formatSupabaseError(insertError));
+            return false;
+        }
+
+        console.log("ensureDefaultMembers: standaardleden toegevoegd", rowsToInsert);
+
+        return true;
+    }
+
+    async function loadMembers() {
+        console.log("loadMembers: starten");
+
+        const { data, error } = await supabaseClient
+            .from("members")
+            .select("*")
+            .order("name", { ascending: true });
+
+        if (error) {
+            console.error("loadMembers fout:", error);
+            showError("Fout bij laden van leden uit Supabase: " + formatSupabaseError(error));
+            return false;
+        }
+
+        console.log("loadMembers: resultaat", data);
+
+        if (!data || data.length === 0) {
+            console.warn("loadMembers: geen leden gevonden, standaardleden worden aangemaakt");
+
+            const created = await ensureDefaultMembers();
+            if (!created) {
+                showError("Geen leden gevonden en automatisch aanmaken mislukt.");
+                return false;
+            }
+
+            const { data: retryData, error: retryError } = await supabaseClient
+                .from("members")
+                .select("*")
+                .order("name", { ascending: true });
+
+            if (retryError) {
+                console.error("loadMembers retry fout:", retryError);
+                showError("Fout bij opnieuw laden van leden uit Supabase: " + formatSupabaseError(retryError));
+                return false;
+            }
+
+            console.log("loadMembers: resultaat na aanmaken", retryData);
+            members = (retryData || []).map(normalizeMember);
+        } else {
+            members = data.map(normalizeMember);
+        }
+
+        if (!members.length) {
+            const fallbackMessage = "Geen leden zichtbaar. Controleer Supabase, RLS en of de tabel members de kolommen id, name, credits en paid bevat.";
+            console.error("loadMembers:", fallbackMessage);
+            showError(fallbackMessage);
+        }
+
+        document.getElementById("membersLoadedText").textContent = "Leden geladen: " + members.length;
+        return true;
+    }
+
+    async function loadAttendance() {
+        const { data, error } = await supabaseClient
+            .from("attendance")
+            .select("*")
+            .eq("lesson_date", selectedDate);
+
+        if (error) {
+            console.error("loadAttendance fout:", error);
+            showError("Fout bij laden van aanwezigheden uit Supabase: " + formatSupabaseError(error));
+            return false;
+        }
+
+        attendanceMap = {};
+        (data || []).forEach(row => {
+            attendanceMap[row.member_id] = row.status;
+        });
+
+        return true;
+    }
+
+    function getStatus(memberId) {
+        return attendanceMap[memberId] || "none";
+    }
+
+    function getStatusText(status) {
+        if (status === "present") {
+            return "Aanwezig";
+        }
+
+        if (status === "absent") {
+            return "Afwezig";
+        }
+
+        return "Nog niet gekozen";
+    }
+
+    function getStatusClass(status) {
+        if (status === "present") {
+            return "badge-green";
+        }
+
+        if (status === "absent") {
+            return "badge-red";
+        }
+
+        return "badge-yellow";
+    }
+
+    function getPaymentText(member) {
+        return member.paid ? "Betaald" : "Nog open";
+    }
+
+    function getPaymentClass(member) {
+        return member.paid ? "badge-green" : "badge-red";
+    }
+
+    async function updateMemberCredits(memberId, newCredits) {
+        const { error } = await supabaseClient
+            .from("members")
+            .update({ credits: newCredits })
+            .eq("id", memberId);
+
+        if (error) {
+            console.error("updateMemberCredits fout:", error);
+            showError("Fout bij aanpassen van credits: " + formatSupabaseError(error));
+            return false;
+        }
+
+        return true;
+    }
+
+    async function upsertAttendance(memberId, newStatus) {
+        const { data: existingRow, error: findError } = await supabaseClient
+            .from("attendance")
+            .select("id,status")
+            .eq("member_id", memberId)
+            .eq("lesson_date", selectedDate)
+            .maybeSingle();
+
+        if (findError) {
+            console.error("upsertAttendance zoekfout:", findError);
+            showError("Fout bij opzoeken van aanwezigheid: " + formatSupabaseError(findError));
+            return null;
+        }
+
+        const oldStatus = existingRow ? existingRow.status : "none";
+
+        if (newStatus === "none") {
+            if (existingRow) {
+                const { error: deleteError } = await supabaseClient
+                    .from("attendance")
+                    .delete()
+                    .eq("id", existingRow.id);
+
+                if (deleteError) {
+                    console.error("upsertAttendance delete fout:", deleteError);
+                    showError("Fout bij verwijderen van aanwezigheid: " + formatSupabaseError(deleteError));
+                    return null;
+                }
+            }
+
+            return oldStatus;
+        }
+
+        if (existingRow) {
+            const { error: updateError } = await supabaseClient
+                .from("attendance")
+                .update({ status: newStatus })
+                .eq("id", existingRow.id);
+
+            if (updateError) {
+                console.error("upsertAttendance update fout:", updateError);
+                showError("Fout bij bijwerken van aanwezigheid: " + formatSupabaseError(updateError));
+                return null;
+            }
+        } else {
+            const { error: insertError } = await supabaseClient
+                .from("attendance")
+                .insert([
+                    {
+                        member_id: memberId,
+                        lesson_date: selectedDate,
+                        status: newStatus
+                    }
+                ]);
+
+            if (insertError) {
+                console.error("upsertAttendance insert fout:", insertError);
+                showError("Fout bij opslaan van aanwezigheid: " + formatSupabaseError(insertError));
+                return null;
+            }
+        }
+
+        return oldStatus;
+    }
+
+    async function setStatus(memberId, newStatus) {
+        hideError();
+
+        const member = members.find(item => item.id === memberId);
+        if (!member) {
+            showError("Lid niet gevonden.");
+            return;
+        }
+
+        const currentStatus = getStatus(memberId);
+        if (currentStatus === newStatus) {
+            return;
+        }
+
+        if (newStatus === "present" && currentStatus !== "present" && member.credits <= 0) {
+            showError(member.name + " heeft geen credits meer en kan niet aanwezig gezet worden.");
+            return;
+        }
+
+        const oldStatus = await upsertAttendance(memberId, newStatus);
+        if (oldStatus === null) {
+            return;
+        }
+
+        let nextCredits = member.credits;
+
+        if (oldStatus !== "present" && newStatus === "present") {
+            nextCredits = member.credits - 1;
+        }
+
+        if (oldStatus === "present" && newStatus !== "present") {
+            nextCredits = member.credits + 1;
+        }
+
+        if (nextCredits !== member.credits) {
+            const updated = await updateMemberCredits(memberId, nextCredits);
+            if (!updated) {
+                return;
+            }
+        }
+
+        await refreshData();
+    }
+
+    function renderStats() {
+        const presentCount = members.filter(member => getStatus(member.id) === "present").length;
+        const absentCount = members.filter(member => getStatus(member.id) === "absent").length;
+
+        document.getElementById("chosenDateText").textContent = formatDate(selectedDate);
+        document.getElementById("presentCount").textContent = presentCount;
+        document.getElementById("absentCount").textContent = absentCount;
+    }
+
+    function renderPresentList() {
+        const list = document.getElementById("presentList");
+        list.innerHTML = "";
+
+        const presentMembers = members.filter(member => getStatus(member.id) === "present");
+
+        if (presentMembers.length === 0) {
+            const item = document.createElement("li");
+            item.className = "empty";
+            item.textContent = "Nog niemand aanwezig op " + formatDate(selectedDate) + ".";
+            list.appendChild(item);
+            return;
+        }
+
+        presentMembers.forEach(member => {
+            const item = document.createElement("li");
+            item.textContent = member.name;
+            list.appendChild(item);
+        });
+    }
+
+    function renderMembers() {
+        const container = document.getElementById("members");
+        container.innerHTML = "";
+
+        members.forEach(member => {
+            const status = getStatus(member.id);
+            const card = document.createElement("article");
+            card.className = "member-card";
+
+            card.innerHTML = `
+                <div class="member-head">
+                    <div>
+                        <h3 class="member-name">${member.name}</h3>
+                        <p class="member-note">Status op ${formatDate(selectedDate)}</p>
+                    </div>
+                </div>
+
+                <div class="badge-row">
+                    <span class="badge badge-blue">Credits: ${member.credits}</span>
+                    <span class="badge ${getPaymentClass(member)}">${getPaymentText(member)}</span>
+                    <span class="badge ${getStatusClass(status)}">${getStatusText(status)}</span>
+                </div>
+
+                <div class="action-row">
+                    <button
+                        class="btn-green"
+                        onclick="setStatus(${member.id}, 'present')"
+                        ${status === "present" || member.credits <= 0 ? "disabled" : ""}>
+                        Aanwezig
+                    </button>
+
+                    <button
+                        class="btn-red"
+                        onclick="setStatus(${member.id}, 'absent')"
+                        ${status === "absent" ? "disabled" : ""}>
+                        Afwezig
+                    </button>
+
+                    <button
+                        class="btn-gray"
+                        onclick="setStatus(${member.id}, 'none')"
+                        ${status === "none" ? "disabled" : ""}>
+                        Wissen
+                    </button>
+                </div>
+            `;
+
+            container.appendChild(card);
+        });
+
+        document.getElementById("membersLoadedText").textContent = "Leden geladen: " + members.length;
+    }
+
+    function render() {
+        document.getElementById("lessonDate").value = selectedDate;
+        renderStats();
+        renderPresentList();
+        renderMembers();
+    }
+
+    async function refreshData() {
+        const membersLoaded = await loadMembers();
+        renderMembers();
+
+        if (!membersLoaded) {
+            return;
+        }
+
+        const attendanceLoaded = await loadAttendance();
+        if (!attendanceLoaded) {
+            return;
+        }
+
+        renderMembers();
+        render();
+    }
+
+    function subscribeToRealtime() {
+        if (realtimeSubscribed) {
+            return;
+        }
+
+        realtimeSubscribed = true;
+
+        supabaseClient
+            .channel("boxing-app-live")
+            .on("postgres_changes", { event: "*", schema: "public", table: "members" }, () => refreshData())
+            .on("postgres_changes", { event: "*", schema: "public", table: "attendance" }, () => refreshData())
+            .subscribe();
+    }
+
+    document.getElementById("lessonDate").addEventListener("change", async event => {
+        selectedDate = event.target.value || getToday();
+        hideError();
+        await refreshData();
+    });
+
+    async function startApp() {
+        hideError();
+        document.getElementById("lessonDate").value = selectedDate;
+        subscribeToRealtime();
+
+        if (!SUPABASE_URL || !SUPABASE_KEY) {
+            showError("Supabase configuratie ontbreekt.");
+            return;
+        }
+
+        const created = await ensureDefaultMembers();
+        if (!created) {
+            return;
+        }
+
+        await refreshData();
+    }
+
+    startApp();
+</script>
+</body>
+</html>
